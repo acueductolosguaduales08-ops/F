@@ -155,11 +155,11 @@ export default function EncuestaResponderModal({ encuesta, onClose, onResponded 
                   </div>
                 )}
 
-                {p.tipo === 'ESTRELLAS' && (
+                {['ESCALA', 'ESTRELLAS'].includes(p.tipo) && (
                   <StarRating value={respuestas[p.id] || 0} onChange={(v) => setRespuesta(p.id, v)} />
                 )}
 
-                {p.tipo === 'OPCIONES' && (
+                {['OPCION_UNICA', 'OPCION_MULTIPLE', 'OPCIONES'].includes(p.tipo) && (
                   <div className="space-y-2">
                     {(p.opciones || []).map((op) => (
                       <button

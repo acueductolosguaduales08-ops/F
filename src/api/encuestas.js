@@ -29,6 +29,20 @@ export const TIPOS_PREGUNTA = [
   { value: 'TEXTO_CORTO', label: 'Texto corto' },
   { value: 'TEXTO_LARGO', label: 'Texto largo' },
   { value: 'SI_NO', label: 'Sí / No' },
-  { value: 'ESTRELLAS', label: '5 estrellas' },
-  { value: 'OPCIONES', label: 'Opciones personalizadas' },
+  { value: 'ESCALA', label: '5 estrellas' },
+  { value: 'OPCION_UNICA', label: 'Opciones personalizadas' },
 ];
+
+export function normalizarTipoPregunta(tipo) {
+  switch (tipo) {
+    case 'ESTRELLAS':
+    case 'ESCALA':
+      return 'ESCALA';
+    case 'OPCIONES':
+    case 'OPCION_UNICA':
+    case 'OPCION_MULTIPLE':
+      return 'OPCION_UNICA';
+    default:
+      return tipo;
+  }
+}

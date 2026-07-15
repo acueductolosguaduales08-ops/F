@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, X, Loader2 } from 'lucide-react';
 import SimpleModal from './SimpleModal';
-import { EncuestasAPI, TIPOS_PREGUNTA } from '../../api/encuestas';
+import { EncuestasAPI, TIPOS_PREGUNTA, normalizarTipoPregunta } from '../../api/encuestas';
 import { useToast } from '../../context/ToastContext';
 
 function nuevaPregunta(orden) {
@@ -61,12 +61,20 @@ export default function EncuestaCrearModal({ open, onClose, onCreated }) {
   const updatePregunta = (key, patch) =>
     setPreguntas((prev) => prev.map((p) => (p._key === key ? { ...p, ...patch } : p)));
 
-  const updateOpciones = (key, rawValue) => {
-    const opciones = rawValue
-      .split(',')
-      .map((o) => o.trim())
-      .filter(Boolean);
-    updatePregunta(key, { opciones });
+  const addOpcion = (key) => {
+    updatePregunta(key, { opciones: [...(preguntas.find((p) => p._key === key)?.opciones || []), ''] });
+  };
+
+  const updateOpcion = (key, index, value) => {
+    updatePregunta(key, {
+      opciones: (preguntas.find((p) => p._key === key)?.opciones || []).map((op, i) => (i === index ? value : op)),
+    });
+  };
+
+  const removeOpcion = (key, index) => {
+    updatePregunta(key, {
+      opciones: (preguntas.find((p) => p._key === key)?.opciones || []).filter((_, i) => i !== index),
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -91,7 +99,11 @@ export default function EncuestaCrearModal({ open, onClose, onCreated }) {
         respuestasAnonimas,
         fechaInicio: fechaInicio ? new Date(fechaInicio).toISOString() : undefined,
         fechaFin: fechaFin ? new Date(fechaFin).toISOString() : undefined,
-        preguntas: preguntas.map(({ _key, ...p }, i) => ({ ...p, orden: i })),
+        preguntas: preguntas.map(({ _key, ...p }, i) => ({
+          ...p,
+          tipo: normalizarTipoPregunta(p.tipo),
+          orden: i,
+        })),
       };
       await EncuestasAPI.crear(payload);
       toast('Formulario creado correctamente.', 'success');
@@ -221,16 +233,41 @@ export default function EncuestaCrearModal({ open, onClose, onCreated }) {
                 </div>
               </div>
 
-              {p.tipo === 'OPCIONES' && (
-                <div className="mb-3">
-                  <input
-                    type="text"
-                    value={(p.opciones || []).join(', ')}
-                    onChange={(e) => updateOpciones(p._key, e.target.value)}
-                    placeholder="Opción 1, Opción 2, Opción 3…"
-                    className="w-full bg-white dark:bg-dark-card border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-1.5 text-sm text-gray-800 dark:text-white outline-none focus:border-brand"
-                  />
-                  <p className="text-xs text-gray-400 mt-1">Separa cada opción con una coma.</p>
+              {['OPCION_UNICA', 'OPCION_MULTIPLE', 'OPCIONES'].includes(p.tipo) && (
+                <div className="mb-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Opciones</p>
+                    <button
+                      type="button"
+                      onClick={() => addOpcion(p._key)}
+                      className="text-brand text-xs hover:underline flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Agregar opción
+                    </button>
+                  </div>
+
+                  {(p.opciones || []).map((opcion, idx) => (
+                    <div key={`${p._key}-${idx}`} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={opcion}
+                        onChange={(e) => updateOpcion(p._key, idx, e.target.value)}
+                        placeholder={`Opción ${idx + 1}`}
+                        className="w-full bg-white dark:bg-dark-card border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-1.5 text-sm text-gray-800 dark:text-white outline-none focus:border-brand"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeOpcion(p._key, idx)}
+                        className="text-red-400 hover:text-red-500"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+
+                  {(!p.opciones || p.opciones.length === 0) && (
+                    <p className="text-xs text-gray-400">Agrega al menos una opción para esta pregunta.</p>
+                  )}
                 </div>
               )}
 

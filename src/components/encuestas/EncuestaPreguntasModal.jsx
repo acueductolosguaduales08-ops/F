@@ -1,6 +1,10 @@
 import SimpleModal from './SimpleModal';
 import { TIPOS_PREGUNTA } from '../../api/encuestas';
 
+function esTipoOpciones(tipo) {
+  return ['OPCION_UNICA', 'OPCION_MULTIPLE', 'OPCIONES'].includes(tipo);
+}
+
 function tipoLabel(tipo) {
   return TIPOS_PREGUNTA.find((t) => t.value === tipo)?.label || tipo;
 }
@@ -30,7 +34,7 @@ export default function EncuestaPreguntasModal({ encuesta, onClose }) {
                 <div className="text-xs text-gray-500 dark:text-gray-400 px-2 py-1 bg-gray-100 dark:bg-dark-muted rounded w-max">
                   Tipo: {tipoLabel(p.tipo)}
                 </div>
-                {p.tipo === 'OPCIONES' && (p.opciones || []).length > 0 && (
+                {esTipoOpciones(p.tipo) && (p.opciones || []).length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-1.5">
                     {p.opciones.map((op, idx) => (
                       <li key={idx} className="text-xs bg-white dark:bg-dark-card border border-gray-200 dark:border-gray-700 px-2 py-1 rounded text-gray-600 dark:text-gray-300">
